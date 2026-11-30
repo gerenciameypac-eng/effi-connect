@@ -18,7 +18,7 @@ type Fila = { fecha: string; estado_u: string; guias: number };
 const ESTADOS = [
   { id: "ENTREGADO", label: "ENTREGADO", color: "31 184 113" },
   { id: "DEVOLUCION", label: "DEVOLUCIÓN", color: "229 72 77" },
-  { id: "EN_TRANSITO", label: "EN TRÁNSITO", color: "101 163 13" },
+  { id: "EN_TRANSITO", label: "EN TRÁNSITO", color: "45 108 204" },
   { id: "EN_OFICINA", label: "DISPONIBLE EN OFICINA", color: "180 140 255" },
   { id: "NOVEDAD", label: "NOVEDAD", color: "245 165 36" },
   { id: "PENDIENTE", label: "PENDIENTE", color: "138 148 168" },

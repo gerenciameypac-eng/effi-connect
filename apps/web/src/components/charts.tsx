@@ -6,7 +6,7 @@ import { Area, AreaChart, Bar, BarChart, CartesianGrid, Legend, ResponsiveContai
 export const COLOR_ESTADO: Record<string, string> = {
   ENTREGADO: "#1fb871",
   DEVOLUCION: "#e5484d",
-  EN_TRANSITO: "#65a30d",
+  EN_TRANSITO: "#2d6ccc",
   EN_OFICINA: "#00a4dc",
   NOVEDAD: "#f5a524",
   PENDIENTE: "#6b7690",

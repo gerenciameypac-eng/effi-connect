@@ -10,6 +10,7 @@ export const MODULOS = [
   { id: "dinero", nombre: "Dinero", detalle: "Wallet y PyG, Wallet en vivo y guías sin liquidar", rutas: ["/dinero", "/wallet-en-vivo", "/sin-liquidar"] },
   { id: "automatizacion", nombre: "Agente", detalle: "Órdenes de venta y novedades del agente", rutas: ["/agente"] },
   { id: "proveeduria", nombre: "Proveeduría", detalle: "Tablero de la proveeduría: ventas a las tiendas, inventario, compras y cartera", rutas: ["/proveeduria"] },
+  { id: "inventario", nombre: "Inventario en vivo", detalle: "Stock en vivo por bodega, artículos en cero, poco inventario, poco movimiento y avisos para bodega", rutas: ["/inventario"] },
 ] as const;
 export type ModuloId = (typeof MODULOS)[number]["id"];
 

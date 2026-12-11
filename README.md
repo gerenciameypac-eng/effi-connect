@@ -57,6 +57,7 @@ Claude te muestra la lista exacta de webhooks y **espera tu aprobación** antes 
 | 🏤 **Disponible en oficina** | CRM para llamar a los clientes con guías esperando en oficina |
 | ⚠️ **Novedades** | Bandeja de novedades con seguimiento, llamadas y soluciones |
 | 🤖 **Agente** | Convierte órdenes en guías y vigila novedades de forma automática |
+| 📦 **Inventario** | Stock en vivo por bodega con semáforo (en cero, poco inventario, poco movimiento) y avisos para bodega: se vende y figura en cero, guías devueltas sin reingresar, ajustes, órdenes de compra |
 | 🏭 **Proveeduría** | Ventas a las tiendas, inventario, compras y cartera de la proveeduría |
 | 🌎 **Global** | Todos los países juntos, en moneda local y en USD |
 | 📢 **Publicidad** | Gasto en Meta Ads frente a ventas (opcional) |

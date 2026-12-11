@@ -35,12 +35,13 @@ export const MENU_PRINCIPAL: ItemMenu[] = [
 
 export const MENU_EN_VIVO: ItemMenu[] = [
   { href: "/guias", label: "Transportadoras y ciudades", emoji: "🚚", estado: "vivo", modulo: "guias", noProveeduria: true },
+  { href: "/inventario", label: "Inventario en vivo", emoji: "📦", estado: "vivo", modulo: "inventario" },
   { href: "/wallet-en-vivo", label: "Wallet en vivo", emoji: "🪙", estado: "vivo", modulo: "dinero" },
   { href: "/dinero", label: "Wallet y PyG Effi", emoji: "💰", estado: "vivo", modulo: "dinero", noProveeduria: true },
 ];
 
 export const MENU_PRONTO: ItemMenu[] = [
-  { href: "/productos", label: "Productos", emoji: "📦", estado: "pronto", modulo: "resumen" },
+  { href: "/productos", label: "Productos", emoji: "🏷️", estado: "pronto", modulo: "resumen" },
   { href: "/flujo-caja", label: "Flujo de Caja", emoji: "💵", estado: "pronto", modulo: "dinero" },
   { href: "/pagos-publicidad", label: "Pagos de publicidad", emoji: "💳", estado: "pronto", modulo: "dinero" },
   { href: "/utilidad", label: "Utilidad", emoji: "📈", estado: "pronto", modulo: "resumen" },

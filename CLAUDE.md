@@ -9,9 +9,9 @@ El panel (`apps/web`) y el SQL (`supabase/`) son un fork de *Torre de Control*; 
 - `pnpm test` — Vitest; `supabase/test` aplica todas las migraciones sobre PGlite con Supabase simulado.
 
 ## Mapa
-- `apps/web` — Next 16 App Router. Cada pantalla consulta Supabase con RPC SQL (`kpi_*`, `envivo_*`, `novedades_*`, `oficina_*`, `prov_*`, `auto_*`, `app_*`). Menú en `src/lib/menu.ts`, módulos y roles en `src/lib/modulos.ts`, países en `src/lib/paises.ts`.
+- `apps/web` — Next 16 App Router. Cada pantalla consulta Supabase con RPC SQL (`kpi_*`, `envivo_*`, `novedades_*`, `oficina_*`, `prov_*`, `inv_*`, `auto_*`, `app_*`). Menú en `src/lib/menu.ts`, módulos y roles en `src/lib/modulos.ts`, países en `src/lib/paises.ts`.
 - `supabase/migrations` — esquema heredado: cuentas por `slug` (`TIENDA_CO`), sociedades como organización, usuarios en `app_usuarios` con rol y módulos.
-- `supabase/functions` — `effi-sync`, `effi-webhook`, agente (`auto-*`), `novedades`, `proveeduria`, `informe-*`, `meta-gasto`, `trm-diaria`, `registro`.
+- `supabase/functions` — `effi-sync`, `effi-webhook`, agente (`auto-*`), `novedades`, `proveeduria`, `inventario`, `informe-*`, `meta-gasto`, `trm-diaria`, `registro`.
 - `packages/core` — reglas de negocio puras con tests. Fuente de verdad: `docs/reglas-negocio.md`.
 - `packages/effi` — cliente REST de Effi y verificación HMAC. `packages/adapters` — puertos LLM / canal / logística / comercio.
 

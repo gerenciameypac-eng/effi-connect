@@ -744,4 +744,88 @@ describe('migraciones de Supabase', () => {
       await db.exec(`delete from public.effi_webhook_pendientes`);
     });
   });
+
+  describe('inventario', () => {
+    const dueno = '00000000-0000-0000-0000-000000000001';
+    const sinModulo = '00000000-0000-0000-0000-000000000031';
+    const conModulo = '00000000-0000-0000-0000-000000000032';
+    type Art = { nombre: string; estado: string; motivos: string[]; dev: number };
+    const panel = (u: string | null) =>
+      como(u, async () => {
+        const r = await db.query<{ p: { ajustes: unknown; articulos: Art[]; devoluciones: { guia: string; articulos: { nombre: string }[] }[]; excluidos: number } }>(
+          "select public.inv_panel('T_INVE') as p",
+        );
+        return r.rows[0].p;
+      });
+
+    beforeAll(async () => {
+      await db.query("insert into auth.users (id, email) values ($1, 'inv1@example.com'), ($2, 'inv2@example.com')", [sinModulo, conModulo]);
+      await db.exec(`
+        insert into public.effi_accounts (slug, nombre, tipo, pais, divisa, empresa_id) values ('T_INVE', 'Tienda inventario', 'tienda', 'CO', 'COP', 31);
+        update public.app_usuarios set rol = 'empleado', activo = true where user_id in ('${sinModulo}', '${conModulo}');
+        insert into public.app_permisos (user_id, cuenta, modulos) values ('${sinModulo}', 'T_INVE', array['novedades']), ('${conModulo}', 'T_INVE', array['inventario']);
+        select public.inv_guardar_articulos('T_INVE', '[
+          {"id":1,"referencia":"A","nombre":"Cero que se vende","t_articulo":3,"gestion_stock":3,"stock":0,"stock_orden_c":10},
+          {"id":2,"referencia":"B","nombre":"Negativo","t_articulo":3,"gestion_stock":3,"stock":-2},
+          {"id":3,"referencia":"C","nombre":"Bajo por cobertura","t_articulo":3,"gestion_stock":3,"stock":5},
+          {"id":4,"referencia":"D","nombre":"Bajo por minimo","t_articulo":3,"gestion_stock":3,"stock":8,"stock_minimo":10},
+          {"id":5,"referencia":"E","nombre":"Quieto alto","t_articulo":3,"gestion_stock":3,"stock":500},
+          {"id":6,"referencia":"F","nombre":"Lento","t_articulo":3,"gestion_stock":3,"stock":1000},
+          {"id":7,"referencia":"G","nombre":"Normal","t_articulo":3,"gestion_stock":3,"stock":100},
+          {"id":8,"referencia":"S","nombre":"Servicio","t_articulo":4,"gestion_stock":0,"stock":0},
+          {"id":9,"referencia":"X","nombre":"Excluido","t_articulo":3,"gestion_stock":3,"stock":99999}
+        ]'::jsonb);
+        update public.inv_ajustes set excluir_referencias = array['X'] where cuenta = 'T_INVE';
+        select public.inv_guardar_movimientos('T_INVE',
+          '[{"id":1,"v7":3,"vventana":12,"vmov":30},{"id":3,"v7":5,"vventana":30,"vmov":60},{"id":4,"v7":1,"vventana":3,"vmov":5},{"id":6,"v7":0,"vventana":3,"vmov":9},{"id":7,"v7":10,"vventana":30,"vmov":90}]'::jsonb,
+          '[{"id":7,"cantidad":6,"ajustes":2,"responsable":"Bodega"}]'::jsonb, '{}'::jsonb);
+        insert into public.effi_guias (cuenta, empresa, sucursal, id, guia, fecha_trans, est_guia_efficommerce, t_trans_ref, sucursal_ref, id_ref, fecha_estado_final) values
+          ('T_INVE', 31, 1, 50, 'G50', now() - interval '3 days', 5, 4, 1, 700, now() - interval '1 day'),
+          ('T_INVE', 31, 1, 51, 'G51', now() - interval '3 days', 4, 4, 1, 701, now() - interval '1 day');
+      `);
+    });
+
+    it('una cuenta nueva queda con sus ajustes por defecto', async () => {
+      const r = await db.query<{ dias_ventas: number; dias_cobertura_min: number }>("select dias_ventas, dias_cobertura_min from public.inv_ajustes where cuenta = 'T_INVE'");
+      expect(r.rows).toEqual([{ dias_ventas: 30, dias_cobertura_min: 15 }]);
+    });
+
+    it('solo las guías devueltas de remisiones quedan por revisar, y una vez revisadas salen de la lista', async () => {
+      const r = await db.query<{ id: string }>("select id::text from public.inv_devoluciones_pendientes('T_INVE', 30, 10)");
+      expect(r.rows.map((x) => x.id)).toEqual(['700']);
+      await db.exec(`select public.inv_guardar_devoluciones('T_INVE', '[{"sucursal":1,"id":700,"guia":"G50","fecha":"${new Date(Date.now() - 86_400_000).toISOString()}","registrada":false,"articulos":[{"articulo":7,"cantidad":2},{"articulo":8,"cantidad":1}]}]'::jsonb)`);
+      const d = await db.query<{ n: number }>("select count(*)::int as n from public.inv_devoluciones_pendientes('T_INVE', 30, 10)");
+      expect(d.rows[0].n).toBe(0);
+    });
+
+    it('semáforo y avisos para bodega de cada artículo', async () => {
+      const p = await panel(dueno);
+      const por = Object.fromEntries(p.articulos.map((a) => [a.nombre, a]));
+      expect(Object.keys(por).sort()).toEqual(['Bajo por cobertura', 'Bajo por minimo', 'Cero que se vende', 'Lento', 'Negativo', 'Normal', 'Quieto alto']);
+      expect(p.excluidos).toBe(1);
+      expect(por['Cero que se vende']).toMatchObject({ estado: 'cero', motivos: ['cero_con_ventas', 'orden_compra'] });
+      expect(por['Negativo']).toMatchObject({ estado: 'cero', motivos: ['negativo'] });
+      expect(por['Bajo por cobertura'].estado).toBe('bajo');
+      expect(por['Bajo por minimo'].estado).toBe('bajo');
+      expect(por['Quieto alto']).toMatchObject({ estado: 'quieto', motivos: ['alto_sin_venta'] });
+      expect(por['Lento'].estado).toBe('lento');
+      expect(por['Normal']).toMatchObject({ estado: 'ok', motivos: ['devolucion', 'ajuste'], dev: 2 });
+      // En la guía devuelta solo se nombran artículos físicos (el servicio no).
+      expect(p.devoluciones.map((d) => [d.guia, d.articulos.map((a) => a.nombre)])).toEqual([['G50', ['Normal']]]);
+    });
+
+    it('sin el módulo no se ve nada; con el módulo se ve pero los ajustes no se pueden cambiar', async () => {
+      const sin = await panel(sinModulo);
+      expect(sin.articulos).toEqual([]);
+      expect(sin.ajustes).toBeNull();
+      expect((await panel(conModulo)).articulos).toHaveLength(7);
+      await como(conModulo, () => db.query('update public.inv_ajustes set dias_ventas = 7'));
+      const r = await db.query<{ n: number }>("select dias_ventas as n from public.inv_ajustes where cuenta = 'T_INVE'");
+      expect(r.rows[0].n).toBe(30);
+      await expect(como(conModulo, () => db.query("select public.inv_guardar_articulos('T_INVE', '[]')"))).rejects.toThrow(/permission denied/);
+      await expect(como(null, () => db.query("select public.inv_panel('T_INVE')"))).resolves.toBeTruthy();
+      const sinSesion = await como(null, () => db.query<{ n: number }>("select jsonb_array_length(public.inv_panel('T_INVE') -> 'articulos') as n"));
+      expect(sinSesion.rows[0].n).toBe(0);
+    });
+  });
 });
